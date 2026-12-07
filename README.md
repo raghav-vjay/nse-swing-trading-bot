@@ -6,6 +6,13 @@ I built this when I was 16–17, before starting university. I had taught myself
 
 `Python` · `Kite Connect API` · `pandas` · `Selenium` · `TOTP 2FA` · `technical indicators` · `automation`
 
+| | |
+|---|---|
+| **Built** | Age 16–17, before university, as a solo project |
+| **Status** | Ran on a live account placing real orders; no longer running |
+| **Size** | ~620 lines of Python across 9 modules |
+| **Stack** | Python · Kite Connect REST and WebSocket API · pandas · `ta` · Selenium · pyotp |
+
 ![How the bot trades](docs/strategy.png)
 
 ## What it does
@@ -116,16 +123,17 @@ python jv5_market_scan.py
 
 > ⚠️ **This places real orders with real money.** It's here as a record of a learning project, not as investment advice or a tested trading system.
 
-## Looking back: what I'd do differently
+## If I built it again
 
-Reading this code again now that I'm studying ICT at KTH, these are the things I'd change:
+This was written before university, and I'd structure it differently today:
 
-- **Log in once, not in every file.** Each module logs in and downloads the full instrument list when it's imported, so one run repeats the same API calls several times. A single client object passed around would fix that.
-- **Don't change a list while looping over it.** `place_JV5_gtts` removes items from `trigger_ids` inside a `for` loop over the same list, which can skip entries.
-- **Keep secrets out of plain-text files.** Storing the password and TOTP secret on disk was convenient but risky; environment variables or a secrets manager would be better.
-- **Use the real exchange time zone.** The close time is hard-coded as 12:00 in South African time, so the bot only works correctly from one time zone.
-- **Test the rules before trading them.** There's no backtest and no unit tests. Today I'd separate the pure strategy logic from the API calls and test it on historical data first.
-- **Double-check the details.** `last_price()` ignores its argument and always asks for one hard-coded stock, the Chartink variant sets its limit price at 80 % of the trigger, and `DataFrame.append` no longer exists in pandas 2.
+| Then | Next version |
+|---|---|
+| Every module logs in and downloads the instrument list on its own | One shared API client, created once and passed around |
+| Strategy rules mixed with API calls | Pure strategy functions, unit-tested and **backtested on historical data** before trading |
+| Password and 2FA secret in a local text file | Environment variables or a secrets manager |
+| Market close hard-coded in South African time | Times handled in the exchange's own time zone (IST) |
+| Progress printed to the console | Structured logging, plus a daily summary of trades and P&L |
 
 ## Skills this project shows
 
@@ -136,7 +144,7 @@ Reading this code again now that I'm studying ICT at KTH, these are the things I
 | **Security basics** | TOTP-based two-factor authentication, keeping credentials out of the repository |
 | **Data handling** | pandas for candles, resampling daily data into months, RSI with `ta` |
 | **Automation and error handling** | A loop that runs all session, recovers from per-stock errors and shuts itself down |
-| **Self-review** | The list above: knowing what's wrong with my own earlier code |
+| **Reflecting on design** | *If I built it again*: what I'd change and why |
 
 ---
 *Raghav Vijay · BSc Information and Communication Technology, KTH · [github.com/raghav-vjay](https://github.com/raghav-vjay)*
