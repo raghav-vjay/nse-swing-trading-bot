@@ -1,0 +1,10 @@
+# Credentials and session tokens - never commit these
+src/api_key.txt
+src/access_token.txt
+src/request_token.txt
+
+# Generated at runtime
+src/NSE_intsruments.csv
+src/chromedriver*
+__pycache__/
+*.pyc

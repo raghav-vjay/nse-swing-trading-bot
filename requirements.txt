@@ -1,0 +1,6 @@
+kiteconnect
+pandas
+ta
+selenium
+pyotp
+lxml
