@@ -1,37 +1,37 @@
 # NSE Swing-Trading Bot
 
-**A Python bot that trades Indian stocks on its own: it logs in to a Zerodha account, scans the National Stock Exchange for a momentum setup, places the buy, and protects every position with a stop-loss and a profit target.**
+A Python bot that trades Indian stocks on its own. It logs in to a Zerodha account, scans the National Stock Exchange for a momentum setup, places the buy, and protects every position with a stop-loss and a profit target.
 
-I built this when I was 16–17, before starting university. I had taught myself Python a little earlier and was already interested in the stock market, so I wanted to see whether I could turn a set of trading rules into something that runs unattended. It placed real orders through Zerodha's Kite Connect API. Looking back, there's plenty I'd write differently (see the end of this page), but it's the project where I learned to work with a real, money-moving API.
+I built this in 2023–2024, before starting university. I had learned Python a little earlier and was already interested in the stock market, so I wanted to see whether I could turn a set of trading rules into a program that runs unattended. It placed real orders through Zerodha's Kite Connect API. Looking back, there's plenty I'd write differently (see the end of this page), but it's the project where I learned to work with a real, money-moving API.
 
 `Python` · `Kite Connect API` · `pandas` · `Selenium` · `TOTP 2FA` · `technical indicators` · `automation`
 
 | | |
 |---|---|
-| **Built** | Age 16–17, before university, as a solo project |
-| **Status** | Ran on a live account placing real orders; no longer running |
-| **Size** | ~620 lines of Python across 9 modules |
-| **Stack** | Python · Kite Connect REST and WebSocket API · pandas · `ta` · Selenium · pyotp |
+| Built | 2023–2024, before university, on my own |
+| Status | Ran on a live account placing real orders; no longer running |
+| Size | ~620 lines of Python across 9 modules |
+| Stack | Python · Kite Connect REST and WebSocket API · pandas · `ta` · Selenium · pyotp |
 
 ![How the bot trades](docs/strategy.png)
 
 ## What it does
 
-1. **Logs in by itself.** A headless-capable Chrome session fills in the Zerodha login form, generates the two-factor code from a TOTP secret, and exchanges the result for a day-long API session.
-2. **Finds candidates.** Either scans every stock listed on the NSE, or takes a shortlist from a Chartink screener.
-3. **Checks the setup** on daily, weekly and monthly charts using the RSI (Relative Strength Index).
-4. **Places a conditional buy** (a GTT, *good till triggered* order) a little above the setup candle, so it only buys if the breakout actually happens.
-5. **Protects the trade.** As soon as a buy fills, it places a two-leg OCO order: a stop-loss and a profit target, where whichever triggers first cancels the other.
-6. **Cleans up at the close.** It keeps looping until the market closes (15:30 in India, 12:00 South African time, where I ran it), then deletes any buy orders that never triggered.
+1. Logs in by itself: a Chrome session (which can run headless) fills in the Zerodha login form, generates the two-factor code from a TOTP secret, and exchanges the result for a day-long API session.
+2. Finds candidates, either by scanning every stock listed on the NSE or by taking a shortlist from a Chartink screener.
+3. Checks the setup on daily, weekly and monthly charts using the RSI (Relative Strength Index).
+4. Places a conditional buy (a GTT, *good till triggered* order) a little above the setup candle, so it only buys if the breakout actually happens.
+5. Protects the trade. As soon as a buy fills, it places a two-leg OCO order with a stop-loss and a profit target, and whichever triggers first cancels the other.
+6. Cleans up at the close. It keeps looping until the market closes (15:30 in India, 12:00 South African time, where I ran it), then deletes any buy orders that never triggered.
 
 ## The trading rules
 
-The strategy is internally called **JV5**. For every stock, the bot asks:
+The strategy is called JV5 in the code. For every stock, the bot asks:
 
 | Check | Rule |
 |---|---|
 | Momentum is turning up today | Daily RSI(14) has just crossed above 60, 63, 65, 68 or 70 |
-| The bigger trend is strong | Weekly RSI > 59 **and** monthly RSI > 59 |
+| The bigger trend is strong | Weekly RSI > 59 and monthly RSI > 59 |
 | Yesterday was a pause | Yesterday's daily RSI was lower than the day before |
 | Yesterday's candle was tight | From the top of its body to its low is at most 3 % |
 
@@ -75,7 +75,7 @@ flowchart LR
 
 ## A few pieces of the code
 
-**Two-factor login without a human.** The TOTP secret generates the same six-digit code an authenticator app would:
+Logging in with two-factor authentication: the TOTP secret generates the same six-digit code an authenticator app would:
 
 ```python
 totp = driver.find_element(By.XPATH, ".../form/div[1]/input")
@@ -84,7 +84,7 @@ driver.find_element(By.XPATH, ".../form/div[2]/button").click()
 request_token = driver.current_url.split('request_token=')[1][:32]
 ```
 
-**Stop-loss and target as one order.** Kite's two-leg GTT is an OCO (one cancels the other): when either price is hit, the other leg is cancelled automatically.
+Stop-loss and target as one order: Kite's two-leg GTT is an OCO (one cancels the other): when either price is hit, the other leg is cancelled automatically.
 
 ```python
 trigger_id = kite.place_gtt(trigger_type=kite.GTT_TYPE_OCO,
@@ -95,7 +95,7 @@ trigger_id = kite.place_gtt(trigger_type=kite.GTT_TYPE_OCO,
                             orders=orders)   # one sell order per leg
 ```
 
-**Working around API limits.** Kite only returns a limited number of days per request (60 days of 1-minute candles, 2000 of daily ones), so long histories are fetched in chunks and stitched together (simplified):
+Kite only returns a limited number of days per request (60 days of 1-minute candles, 2000 of daily ones), so long histories are fetched in chunks and stitched together (simplified):
 
 ```python
 limitations = {"minute": 60, "5minute": 100, "15minute": 200, "60minute": 400, "day": 2000, ...}
@@ -121,7 +121,7 @@ python jv5_market_scan.py
 
 `api_key.txt` holds five values separated by spaces: API key, API secret, Zerodha user ID, password and TOTP secret. It and the token files the bot writes are in `.gitignore`, so they never get committed. Set your own budget in `amount_per_stock` at the top of each strategy file.
 
-> ⚠️ **This places real orders with real money.** It's here as a record of a learning project, not as investment advice or a tested trading system.
+> **Warning:** this places real orders with real money. It's here as a record of a learning project. It is not investment advice or a tested trading system.
 
 ## If I built it again
 
@@ -130,7 +130,7 @@ This was written before university, and I'd structure it differently today:
 | Then | Next version |
 |---|---|
 | Every module logs in and downloads the instrument list on its own | One shared API client, created once and passed around |
-| Strategy rules mixed with API calls | Pure strategy functions, unit-tested and **backtested on historical data** before trading |
+| Strategy rules mixed with API calls | Pure strategy functions, unit-tested and backtested on historical data before trading |
 | Password and 2FA secret in a local text file | Environment variables or a secrets manager |
 | Market close hard-coded in South African time | Times handled in the exchange's own time zone (IST) |
 | Progress printed to the console | Structured logging, plus a daily summary of trades and P&L |
@@ -139,12 +139,12 @@ This was written before university, and I'd structure it differently today:
 
 | Skill | Where to look |
 |---|---|
-| **Working with a real financial API** | Sessions, instruments, historical data and orders through Kite Connect |
-| **Browser automation** | Selenium login and screener scraping, including pagination |
-| **Security basics** | TOTP-based two-factor authentication, keeping credentials out of the repository |
-| **Data handling** | pandas for candles, resampling daily data into months, RSI with `ta` |
-| **Automation and error handling** | A loop that runs all session, recovers from per-stock errors and shuts itself down |
-| **Reflecting on design** | *If I built it again*: what I'd change and why |
+| Working with a real financial API | Sessions, instruments, historical data and orders through Kite Connect |
+| Browser automation | Selenium login and screener scraping, including pagination |
+| Security basics | TOTP-based two-factor authentication, keeping credentials out of the repository |
+| Data handling | pandas for candles, resampling daily data into months, RSI with `ta` |
+| Automation and error handling | A loop that runs all session, recovers from per-stock errors and shuts itself down |
+| Reflecting on design | *If I built it again*: what I'd change and why |
 
 ---
 *Raghav Vijay · BSc Information and Communication Technology, KTH · [github.com/raghav-vjay](https://github.com/raghav-vjay)*
